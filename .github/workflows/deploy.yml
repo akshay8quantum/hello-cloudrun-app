@@ -1,0 +1,49 @@
+name: Build and Deploy to Cloud Run
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  PROJECT_ID: the-born-genius
+  REGION: asia-south1
+  IMAGE_URI: asia-south1-docker.pkg.dev/the-born-genius/app-images/demo-cloudrun-app
+  SERVICE_NAME: demo-cloudrun-app
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, Linux, X64]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup gcloud project
+        run: |
+          gcloud config set project $PROJECT_ID
+
+      - name: Configure Docker auth
+        run: |
+          gcloud auth configure-docker ${REGION}-docker.pkg.dev --quiet
+
+      - name: Build Docker image
+        run: |
+          docker build -t $IMAGE_URI:${{ github.sha }} .
+          docker tag $IMAGE_URI:${{ github.sha }} $IMAGE_URI:latest
+
+      - name: Push Docker image
+        run: |
+          docker push $IMAGE_URI:${{ github.sha }}
+          docker push $IMAGE_URI:latest
+
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy $SERVICE_NAME \
+            --image $IMAGE_URI:${{ github.sha }} \
+            --region $REGION \
+            --platform managed \
+            --ingress internal \
+            --no-allow-unauthenticated \
+            --port 8080

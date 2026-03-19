@@ -20,7 +20,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup gcloud project
+      - name: Set project
         run: |
           gcloud config set project $PROJECT_ID
 
@@ -28,12 +28,12 @@ jobs:
         run: |
           gcloud auth configure-docker ${REGION}-docker.pkg.dev --quiet
 
-      - name: Build Docker image
+      - name: Build image
         run: |
           docker build -t $IMAGE_URI:${{ github.sha }} .
           docker tag $IMAGE_URI:${{ github.sha }} $IMAGE_URI:latest
 
-      - name: Push Docker image
+      - name: Push image
         run: |
           docker push $IMAGE_URI:${{ github.sha }}
           docker push $IMAGE_URI:latest
@@ -45,4 +45,5 @@ jobs:
             --region $REGION \
             --platform managed \
             --ingress internal \
+            --no-allow-unauthenticated \
             --port 8080
